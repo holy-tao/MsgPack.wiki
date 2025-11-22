@@ -32,15 +32,19 @@ Out of the box, `MsgPack` can serialize and deserialize the following types:
 * Specification-defined [extension types](https://github.com/msgpack/msgpack/blob/master/spec.md#extension-types):
   * [Timestamps](https://github.com/holy-tao/MsgPack/blob/main/extensiontypes/MsgPackTimestamp.ahk)
 
+#### Boolean and Nil Values
+
 The MessagePack specification also includes boolean values and `nil`. By default, boolean values are decoded as Integers (`false` = 0, `true` = 1), and `nil` is decoded as an empty string. There are two options available as static `MsgPack` properties to control this behavior:
 
-| Switch                | Default | Description                                                                                                                                                                                                                                   |   |   |
-|-----------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---|---|
-| `MsgPack.NativeBools` | `true`  | If true, MessagePack boolean values are decoded into native AutoHotkey types; that is, Integers. `true` is decoded as 1, `false` is decoded as 0. If false, MessagePack booleans are decoded into `MsgPack.True` and `MsgPack.False` objects. |   |   |
-| `MsgPack.NativeNils`  | `true`  | If true, MessagePack `nil` values are decoded into native AutoHotkey types; that is, empty strings. If false, MessagePack `nil` values are decoded into `MsgPack.Nil` objects                                                                 |   |   |
+| Switch                | Default | Description                                                                                                                                                                                                                                   |
+|-----------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `MsgPack.NativeBools` | `true`  | If true, MessagePack boolean values are decoded into native AutoHotkey types; that is, Integers. `true` is decoded as 1, `false` is decoded as 0. If false, MessagePack booleans are decoded into `MsgPack.True` and `MsgPack.False` objects. |
+| `MsgPack.NativeNils`  | `true`  | If true, MessagePack `nil` values are decoded into native AutoHotkey types; that is, empty strings. If false, MessagePack `nil` values are decoded into `MsgPack.Nil` objects                                                                 |
 
 Note that because `nil` and Boolean values do not exist in AutoHotkey, there is no native AHK data type that will be encoded as `nil` or a Boolean value. To explicitly *encode* bools, you must use the `MsgPack.True` and `MsgPack.False` objects. Similarly, you can use the `MsgPack.Nil` type to explicitly encode a nil value. [Unset variables](https://www.autohotkey.com/docs/v2/Concepts.htm#uninitialized-variables), as determined by [`IsSet`](https://www.autohotkey.com/docs/v2/lib/IsSet.htm), are encoded as `nil` - this is primarily to allow sparse arrays to be encoded without issue.
 
+#### Floating-Point Values
+By default, all AutoHotkey floats are encoded as 64-bit Doubles. If necessary, you can enable a switch that will tell the encoder to use a heuristic to determine whether or not it its safe to encode a Float as a 32-bit Single. This heuristic is disabled by default. This approach is not perfect and may lead to the loss of some data. To enable 32-bit float encoding, set `MsgPack.CompactFloats` to true.
 
 ## Serializing Objects
 `MsgPack` comes with an extension format for serializing arbitrary AutoHotkey objects. Note that if you intend to send this data to another program, that program must also implement the same format. Simply #Include [TypedObject.ahk](https://github.com/holy-tao/MsgPack/blob/main/extensiontypes/TypedObject.ahk), and all AutoHotkey objects will become serializable. You can also [implement your own encoders and decoders](https://github.com/holy-tao/MsgPack/wiki/Implementing-Encoders-and-Decoders) for improved performance and space efficiency.
