@@ -1,4 +1,6 @@
-Out of the box, `MsgPack` can serialize and deserialize Maps, Arrays, and Primitives. To deserialize data, simply call `MsgPack.Decode`. `Decode` can accept either a filepath, a [File Object](https://www.autohotkey.com/docs/v2/lib/File.htm) (you must have read permissions), or a [Buffer](https://www.autohotkey.com/docs/v2/lib/Buffer.htm).
+## Basic Encoding and Decoding
+
+To deserialize data, simply call `MsgPack.Decode`. `Decode` can accept either a filepath, a [File Object](https://www.autohotkey.com/docs/v2/lib/File.htm) (you must have read permissions), or a [Buffer](https://www.autohotkey.com/docs/v2/lib/Buffer.htm).
 
 ```autohotkey
 decoded := MsgPack.Decode("path/to/file.messagepack")
@@ -11,13 +13,37 @@ There are two primary encoding entry points. To encode data to a Buffer, use `En
 encoded := MsgPack.EncodeToBuffer(myObject)
 ```
 
-To encode data to a File, use `EncodeToFile`. This method takes in an open File Object and writes data directly to it. `EncodeToFile` has no return value
+To encode data to a File, use `EncodeToFile`. This method takes in a filepath or an open File Object and writes data directly to it. If passed a filepath, `MsgPack` will create the file at that path, overwriting any existing files silently. `EncodeToFile` has no return value
 ```autohotkey
 MsgPack.EncodeToFile(FileOpen("path/to/file.messagepack", "w+"), myObject)
+MsgPack.EncodeToFile("path/to/file.messagepack", myObject)
 ```
 
-### Serializing Objects
-`MsgPack` comes with an extension format for serializing arbitrary AutoHotkey objects. Note that if you intend to send this data to another program, that program must also implement the same format. Simply #Include [TypedObject.ahk](https://github.com/holy-tao/MsgPack/blob/main/extensiontypes/TypedObject.ahk), and all AutoHotkey objects will become serializable. 
+### Encodable Types
+Out of the box, `MsgPack` can serialize and deserialize the following types:
+* [Arrays](https://www.autohotkey.com/docs/v2/lib/Array.htm) (All values must themselves be serializable)
+* [Maps](https://www.autohotkey.com/docs/v2/lib/Map.htm) (All keys and values must be serializable)
+* [Buffers](https://www.autohotkey.com/docs/v2/lib/Buffer.htm)
+* [Primitives](https://www.autohotkey.com/docs/v2/Objects.htm#primitive):
+  * Numbers
+    * Floats
+    * Integers
+  * Strings
+* Specification-defined [extension types](https://github.com/msgpack/msgpack/blob/master/spec.md#extension-types):
+  * [Timestamps](https://github.com/holy-tao/MsgPack/blob/main/extensiontypes/MsgPackTimestamp.ahk)
+
+The MessagePack specification also includes boolean values and `nil`. By default, boolean values are decoded as Integers (`false` = 0, `true` = 1), and `nil` is decoded as an empty string. There are two options available as static `MsgPack` properties to control this behavior:
+
+| Switch                | Default | Description                                                                                                                                                                                                                                   |   |   |
+|-----------------------|---------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---|---|
+| `MsgPack.NativeBools` | `true`  | If true, MessagePack boolean values are decoded into native AutoHotkey types; that is, Integers. `true` is decoded as 1, `false` is decoded as 0. If false, MessagePack booleans are decoded into `MsgPack.True` and `MsgPack.False` objects. |   |   |
+| `MsgPack.NativeNils`  | `true`  | If true, MessagePack `nil` values are decoded into native AutoHotkey types; that is, empty strings. If false, MessagePack `nil` values are decoded into `MsgPack.Nil` objects                                                                 |   |   |
+
+Note that because `nil` and Boolean values do not exist in AutoHotkey, there is no native AHK data type that will be encoded as `nil` or a Boolean value. To explicitly *encode* bools, you must use the `MsgPack.True` and `MsgPack.False` objects. Similarly, you can use the `MsgPack.Nil` type to explicitly encode a nil value. [Unset variables](https://www.autohotkey.com/docs/v2/Concepts.htm#uninitialized-variables), as determined by [`IsSet`](https://www.autohotkey.com/docs/v2/lib/IsSet.htm), are encoded as `nil` - this is primarily to allow sparse arrays to be encoded without issue.
+
+
+## Serializing Objects
+`MsgPack` comes with an extension format for serializing arbitrary AutoHotkey objects. Note that if you intend to send this data to another program, that program must also implement the same format. Simply #Include [TypedObject.ahk](https://github.com/holy-tao/MsgPack/blob/main/extensiontypes/TypedObject.ahk), and all AutoHotkey objects will become serializable. You can also [implement your own encoders and decoders](https://github.com/holy-tao/MsgPack/wiki/Implementing-Encoders-and-Decoders) for improved performance and space efficiency.
 
 ```autohotkey
 #Include path/to/TypedObject.ahk
